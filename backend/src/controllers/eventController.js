@@ -18,6 +18,15 @@ async function listUpcomingEvents(request, response, next) {
   }
 }
 
+async function searchEvents(request, response, next) {
+  try {
+    const events = await eventService.searchEvents(request.query);
+    response.status(200).json({ events });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function updateEvent(request, response, next) {
   try {
     const event = await eventService.updateEvent(request.params.id, request.body);
@@ -45,6 +54,7 @@ async function deleteEvent(request, response, next) {
 module.exports = {
   createEvent,
   listUpcomingEvents,
+  searchEvents,
   updateEvent,
   deleteEvent,
 };
