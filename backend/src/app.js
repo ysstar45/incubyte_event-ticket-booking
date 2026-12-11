@@ -2,18 +2,19 @@ const express = require("express");
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 
+const duplicateFieldMessages = {
+  eventCode: "Event code already exists",
+  email: "An account with this email already exists",
+};
+
 function getErrorDetails(error) {
   if (error.code === 11000) {
     const duplicateField = Object.keys(error.keyPattern || {})[0];
-    if (duplicateField === "eventCode") {
-      return { status: 409, message: "Event code already exists" };
-    }
-    if (duplicateField === "email") {
-      return { status: 409, message: "An account with this email already exists" };
-    }
     return {
       status: 409,
-      message: "A record with this unique value already exists",
+      message:
+        duplicateFieldMessages[duplicateField] ||
+        "A record with this unique value already exists",
     };
   }
   if (error.name === "ValidationError") {
