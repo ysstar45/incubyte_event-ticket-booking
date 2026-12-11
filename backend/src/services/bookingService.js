@@ -1,5 +1,6 @@
 const Booking = require("../models/Booking");
 const Event = require("../models/Event");
+const { isPositiveInteger } = require("../utils/quantity");
 
 function bookingError(message, statusCode) {
   const error = new Error(message);
@@ -36,7 +37,7 @@ async function allocateSeats(eventId, tickets) {
 }
 
 async function createBooking(userId, eventId, tickets) {
-  if (!Number.isInteger(tickets) || tickets < 1) {
+  if (!isPositiveInteger(tickets)) {
     throw bookingError("Tickets must be a whole number of at least 1", 400);
   }
 

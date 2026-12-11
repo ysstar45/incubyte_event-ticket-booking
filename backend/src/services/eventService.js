@@ -1,4 +1,5 @@
 const Event = require("../models/Event");
+const { isPositiveInteger } = require("../utils/quantity");
 
 function toPublicEvent(event) {
   return event.toObject({ virtuals: true });
@@ -109,7 +110,7 @@ async function searchEvents(filters) {
 }
 
 async function addSeats(eventId, seats) {
-  if (!Number.isInteger(seats) || seats < 1) {
+  if (!isPositiveInteger(seats)) {
     const error = new Error("Seats must be a whole number of at least 1");
     error.statusCode = 400;
     throw error;
