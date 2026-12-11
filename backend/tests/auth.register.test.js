@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const request = require("supertest");
+
+process.env.JWT_SECRET = "test-secret-for-registration";
+
 const app = require("../src/app");
 const User = require("../src/models/User");
 
