@@ -20,6 +20,9 @@ function getErrorDetails(error) {
   if (error.name === "ValidationError") {
     return { status: 400, message: error.message };
   }
+  if (error.name === "CastError") {
+    return { status: 404, message: "Requested resource not found" };
+  }
 
   return {
     status: error.statusCode || 500,

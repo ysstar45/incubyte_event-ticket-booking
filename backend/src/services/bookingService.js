@@ -1,0 +1,63 @@
+const Booking = require("../models/Booking");
+const Event = require("../models/Event");
+
+function bookingError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function toPublicBooking(booking) {
+  return booking.toObject({ virtuals: true });
+}
+
+async function createBooking(userId, eventId, tickets) {
+  if (!Number.isInteger(tickets) || tickets < 1) {
+    throw bookingError("Tickets must be a whole number of at least 1", 400);
+  }
+
+  const now = new Date();
+  const eventBeforeBooking = await Event.findById(eventId);
+  if (!eventBeforeBooking) {
+    throw bookingError("Event not found", 404);
+  }
+  if (eventBeforeBooking.dateTime <= now) {
+    throw bookingError("This event has already started", 400);
+  }
+
+  const event = await Event.findOneAndUpdate(
+    {
+      _id: eventId,
+      dateTime: { $gt: new Date() },
+      seatsAvailable: { $gte: tickets },
+    },
+    { $inc: { seatsAvailable: -tickets } },
+    { new: true },
+  );
+
+  if (!event) {
+    const latestEvent = await Event.findById(eventId);
+    if (!latestEvent) {
+      throw bookingError("Event not found", 404);
+    }
+    if (latestEvent.dateTime <= new Date()) {
+      throw bookingError("This event has already started", 400);
+    }
+    throw bookingError("Not enough seats available", 409);
+  }
+
+  try {
+    const booking = await Booking.create({
+      user: userId,
+      event: event.id,
+      tickets,
+      totalPrice: event.ticketPrice * tickets,
+    });
+    return toPublicBooking(booking);
+  } catch (error) {
+    await Event.updateOne({ _id: event.id }, { $inc: { seatsAvailable: tickets } });
+    throw error;
+  }
+}
+
+module.exports = { createBooking };
