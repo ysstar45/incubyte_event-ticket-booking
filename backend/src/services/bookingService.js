@@ -66,4 +66,11 @@ async function createBooking(userId, eventId, tickets) {
   }
 }
 
-module.exports = { createBooking };
+async function listMyBookings(userId) {
+  const bookings = await Booking.find({ user: userId })
+    .populate("event", "eventCode name venue category dateTime ticketPrice")
+    .sort({ bookedAt: -1 });
+  return bookings.map(toPublicBooking);
+}
+
+module.exports = { createBooking, listMyBookings };

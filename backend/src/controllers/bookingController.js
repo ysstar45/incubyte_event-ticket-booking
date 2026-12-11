@@ -13,4 +13,13 @@ async function createBooking(request, response, next) {
   }
 }
 
-module.exports = { createBooking };
+async function listMyBookings(request, response, next) {
+  try {
+    const bookings = await bookingService.listMyBookings(request.user.id);
+    response.status(200).json({ bookings });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { createBooking, listMyBookings };
