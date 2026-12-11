@@ -81,6 +81,9 @@ async function cancelBooking(userId, bookingId) {
   if (String(booking.user) !== String(userId)) {
     throw bookingError("You can only cancel your own bookings", 403);
   }
+  if (booking.status !== "confirmed") {
+    throw bookingError("Booking has already been cancelled", 409);
+  }
 
   const event = await Event.findById(booking.event);
   if (!event) {
@@ -106,29 +109,31 @@ async function cancelBooking(userId, bookingId) {
     throw bookingError("Booking has already been cancelled", 409);
   }
 
+  let updatedEvent;
   try {
-    const updatedEvent = await Event.findOneAndUpdate(
+    updatedEvent = await Event.findOneAndUpdate(
       { _id: event.id, dateTime: { $gt: new Date() } },
       { $inc: { seatsAvailable: cancelledBooking.tickets } },
       { new: true },
     );
-    if (!updatedEvent) {
-      await Booking.updateOne(
-        { _id: cancelledBooking.id, status: "cancelled" },
-        { $set: { status: "confirmed" } },
-      );
-      const currentEvent = await Event.findById(event.id);
-      if (!currentEvent) {
-        throw bookingError("Event not found", 404);
-      }
-      throw bookingError("The event has already started", 400);
-    }
   } catch (error) {
     await Booking.updateOne(
       { _id: cancelledBooking.id, status: "cancelled" },
       { $set: { status: "confirmed" } },
     );
     throw error;
+  }
+
+  if (!updatedEvent) {
+    await Booking.updateOne(
+      { _id: cancelledBooking.id, status: "cancelled" },
+      { $set: { status: "confirmed" } },
+    );
+    const currentEvent = await Event.findById(event.id);
+    if (!currentEvent) {
+      throw bookingError("Event not found", 404);
+    }
+    throw bookingError("The event has already started", 400);
   }
 
   return toPublicBooking(cancelledBooking);
