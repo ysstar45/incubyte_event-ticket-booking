@@ -22,4 +22,16 @@ async function listMyBookings(request, response, next) {
   }
 }
 
-module.exports = { createBooking, listMyBookings };
+async function cancelBooking(request, response, next) {
+  try {
+    const booking = await bookingService.cancelBooking(
+      request.user.id,
+      request.params.id,
+    );
+    response.status(200).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { createBooking, listMyBookings, cancelBooking };

@@ -73,4 +73,65 @@ async function listMyBookings(userId) {
   return bookings.map(toPublicBooking);
 }
 
-module.exports = { createBooking, listMyBookings };
+async function cancelBooking(userId, bookingId) {
+  const booking = await Booking.findById(bookingId);
+  if (!booking) {
+    throw bookingError("Booking not found", 404);
+  }
+  if (String(booking.user) !== String(userId)) {
+    throw bookingError("You can only cancel your own bookings", 403);
+  }
+
+  const event = await Event.findById(booking.event);
+  if (!event) {
+    throw bookingError("Event not found", 404);
+  }
+  if (event.dateTime <= new Date()) {
+    throw bookingError("The event has already started", 400);
+  }
+
+  const cancelledBooking = await Booking.findOneAndUpdate(
+    { _id: bookingId, user: userId, status: "confirmed" },
+    { $set: { status: "cancelled" } },
+    { new: true },
+  );
+  if (!cancelledBooking) {
+    const currentBooking = await Booking.findById(bookingId);
+    if (!currentBooking) {
+      throw bookingError("Booking not found", 404);
+    }
+    if (String(currentBooking.user) !== String(userId)) {
+      throw bookingError("You can only cancel your own bookings", 403);
+    }
+    throw bookingError("Booking has already been cancelled", 409);
+  }
+
+  try {
+    const updatedEvent = await Event.findOneAndUpdate(
+      { _id: event.id, dateTime: { $gt: new Date() } },
+      { $inc: { seatsAvailable: cancelledBooking.tickets } },
+      { new: true },
+    );
+    if (!updatedEvent) {
+      await Booking.updateOne(
+        { _id: cancelledBooking.id, status: "cancelled" },
+        { $set: { status: "confirmed" } },
+      );
+      const currentEvent = await Event.findById(event.id);
+      if (!currentEvent) {
+        throw bookingError("Event not found", 404);
+      }
+      throw bookingError("The event has already started", 400);
+    }
+  } catch (error) {
+    await Booking.updateOne(
+      { _id: cancelledBooking.id, status: "cancelled" },
+      { $set: { status: "confirmed" } },
+    );
+    throw error;
+  }
+
+  return toPublicBooking(cancelledBooking);
+}
+
+module.exports = { createBooking, listMyBookings, cancelBooking };
