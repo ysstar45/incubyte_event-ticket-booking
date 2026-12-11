@@ -9,7 +9,14 @@ function createAuthError(message, statusCode) {
 }
 
 async function register({ name, email, password } = {}) {
-  if (!name || !email || !password) {
+  if (
+    typeof name !== "string" ||
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !name.trim() ||
+    !email.trim() ||
+    !password
+  ) {
     throw createAuthError("Name, email, and password are required", 400);
   }
 
@@ -45,4 +52,32 @@ async function register({ name, email, password } = {}) {
   };
 }
 
-module.exports = { register };
+async function login({ email, password } = {}) {
+  if (typeof email !== "string" || typeof password !== "string") {
+    throw createAuthError("Email and password are required", 400);
+  }
+
+  const user = await User.findOne({ email: email.trim().toLowerCase() });
+  const passwordMatches = user && (await bcrypt.compare(password, user.password));
+  if (!passwordMatches) {
+    throw createAuthError("Invalid email or password", 401);
+  }
+
+  const token = jwt.sign(
+    { userId: user.id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" },
+  );
+
+  return {
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+    token,
+  };
+}
+
+module.exports = { register, login };
