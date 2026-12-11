@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const request = require("supertest");
+const { connectTestDatabase } = require("./helpers/connectTestDatabase");
 
 process.env.JWT_SECRET = "test-secret-for-booking";
 
@@ -29,7 +30,7 @@ async function createEvent(overrides = {}) {
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
-  await mongoose.connect(mongoServer.getUri());
+  await connectTestDatabase(mongoServer);
 });
 
 beforeEach(async () => {
@@ -106,7 +107,7 @@ describe("POST /api/events/:id/book", () => {
     event = await Event.findByIdAndUpdate(
       event.id,
       { dateTime: new Date(Date.now() - 1000) },
-      { new: true },
+      { returnDocument: "after" },
     );
 
     const response = await request(app)

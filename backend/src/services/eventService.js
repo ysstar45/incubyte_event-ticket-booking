@@ -119,14 +119,14 @@ async function addSeats(eventId, seats) {
   const event = await Event.findByIdAndUpdate(
     eventId,
     { $inc: { seatsAvailable: seats } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   return event ? toPublicEvent(event) : null;
 }
 
 async function updateEvent(id, changes) {
   const event = await Event.findByIdAndUpdate(id, changes, {
-    new: true,
+    returnDocument: "after",
     runValidators: true,
   });
   return event ? toPublicEvent(event) : null;

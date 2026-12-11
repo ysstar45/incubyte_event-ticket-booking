@@ -20,7 +20,7 @@ async function allocateSeats(eventId, tickets) {
       seatsAvailable: { $gte: tickets },
     },
     { $inc: { seatsAvailable: -tickets } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (event) {
     return event;
@@ -96,7 +96,7 @@ async function cancelBooking(userId, bookingId) {
   const cancelledBooking = await Booking.findOneAndUpdate(
     { _id: bookingId, user: userId, status: "confirmed" },
     { $set: { status: "cancelled" } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!cancelledBooking) {
     const currentBooking = await Booking.findById(bookingId);
@@ -114,7 +114,7 @@ async function cancelBooking(userId, bookingId) {
     updatedEvent = await Event.findOneAndUpdate(
       { _id: event.id, dateTime: { $gt: new Date() } },
       { $inc: { seatsAvailable: cancelledBooking.tickets } },
-      { new: true },
+      { returnDocument: "after" },
     );
   } catch (error) {
     await Booking.updateOne(

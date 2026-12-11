@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const request = require("supertest");
+const { connectTestDatabase } = require("./helpers/connectTestDatabase");
 
 process.env.JWT_SECRET = "test-secret-for-my-bookings";
 
@@ -33,7 +34,7 @@ async function createBooking(user, bookedAt, tickets) {
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
-  await mongoose.connect(mongoServer.getUri());
+  await connectTestDatabase(mongoServer);
 });
 
 beforeEach(async () => {

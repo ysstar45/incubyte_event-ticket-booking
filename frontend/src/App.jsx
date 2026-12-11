@@ -1,0 +1,33 @@
+import React from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import MainLayout from "./components/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import AdminPage from "./pages/AdminPage";
+import BookingsPage from "./pages/BookingsPage";
+import EventsPage from "./pages/EventsPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainLayout />} path="/">
+          <Route element={<EventsPage />} index />
+          <Route element={<BookingsPage />} path="bookings" />
+          <Route
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminPage />
+              </ProtectedRoute>
+            }
+            path="admin"
+          />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

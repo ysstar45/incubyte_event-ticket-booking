@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const request = require("supertest");
+const { connectTestDatabase } = require("./helpers/connectTestDatabase");
 
 process.env.JWT_SECRET = "test-secret-for-registration";
 
@@ -11,7 +12,7 @@ let mongoServer;
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
-  await mongoose.connect(mongoServer.getUri());
+  await connectTestDatabase(mongoServer);
 });
 
 afterAll(async () => {
