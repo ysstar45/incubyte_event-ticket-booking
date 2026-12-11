@@ -2,19 +2,24 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+function createAuthError(message, statusCode) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
 async function register({ name, email, password } = {}) {
   if (!name || !email || !password) {
-    const error = new Error("Name, email, and password are required");
-    error.statusCode = 400;
-    throw error;
+    throw createAuthError("Name, email, and password are required", 400);
   }
 
   const normalizedEmail = email.trim().toLowerCase();
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
-    const error = new Error("An account with this email already exists");
-    error.statusCode = 409;
-    throw error;
+    throw createAuthError(
+      "An account with this email already exists",
+      409,
+    );
   }
 
   const hashedPassword = await bcrypt.hash(password, 12);
