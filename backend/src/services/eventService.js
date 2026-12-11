@@ -38,6 +38,19 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function addTextFilter(query, filters, field) {
+  const value = filters[field];
+  if (value === undefined) {
+    return;
+  }
+  if (typeof value !== "string") {
+    throw filterError(`${field} must be a string`);
+  }
+  if (value.trim()) {
+    query[field] = { $regex: escapeRegex(value.trim()), $options: "i" };
+  }
+}
+
 async function createEvent(details) {
   const event = await Event.create(details);
   return toPublicEvent(event);
@@ -65,15 +78,7 @@ async function searchEvents(filters) {
 
   const query = { dateTime: { $gt: new Date() } };
   for (const field of ["name", "venue"]) {
-    const value = filters[field];
-    if (value !== undefined) {
-      if (typeof value !== "string") {
-        throw filterError(`${field} must be a string`);
-      }
-      if (value.trim()) {
-        query[field] = { $regex: escapeRegex(value.trim()), $options: "i" };
-      }
-    }
+    addTextFilter(query, filters, field);
   }
   if (filters.category !== undefined) {
     if (typeof filters.category !== "string") {
