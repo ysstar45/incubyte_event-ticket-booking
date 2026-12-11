@@ -8,6 +8,23 @@ function createAuthError(message, statusCode) {
   return error;
 }
 
+function createToken(user) {
+  return jwt.sign(
+    { userId: user.id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" },
+  );
+}
+
+function toPublicUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+}
+
 async function register({ name, email, password } = {}) {
   if (
     typeof name !== "string" ||
@@ -35,20 +52,9 @@ async function register({ name, email, password } = {}) {
     email: normalizedEmail,
     password: hashedPassword,
   });
-  const token = jwt.sign(
-    { userId: user.id, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: "1h" },
-  );
-
   return {
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-    token,
+    user: toPublicUser(user),
+    token: createToken(user),
   };
 }
 
@@ -63,20 +69,9 @@ async function login({ email, password } = {}) {
     throw createAuthError("Invalid email or password", 401);
   }
 
-  const token = jwt.sign(
-    { userId: user.id, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: "1h" },
-  );
-
   return {
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
-    token,
+    user: toPublicUser(user),
+    token: createToken(user),
   };
 }
 
