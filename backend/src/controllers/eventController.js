@@ -27,6 +27,21 @@ async function searchEvents(request, response, next) {
   }
 }
 
+async function addSeats(request, response, next) {
+  try {
+    const event = await eventService.addSeats(
+      request.params.id,
+      request.body.seats,
+    );
+    if (!event) {
+      return response.status(404).json({ message: "Event not found" });
+    }
+    return response.status(200).json({ event });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function updateEvent(request, response, next) {
   try {
     const event = await eventService.updateEvent(request.params.id, request.body);
@@ -55,6 +70,7 @@ module.exports = {
   createEvent,
   listUpcomingEvents,
   searchEvents,
+  addSeats,
   updateEvent,
   deleteEvent,
 };

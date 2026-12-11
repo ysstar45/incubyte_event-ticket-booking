@@ -108,6 +108,21 @@ async function searchEvents(filters) {
   return events.map(toPublicEvent);
 }
 
+async function addSeats(eventId, seats) {
+  if (!Number.isInteger(seats) || seats < 1) {
+    const error = new Error("Seats must be a whole number of at least 1");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const event = await Event.findByIdAndUpdate(
+    eventId,
+    { $inc: { seatsAvailable: seats } },
+    { new: true, runValidators: true },
+  );
+  return event ? toPublicEvent(event) : null;
+}
+
 async function updateEvent(id, changes) {
   const event = await Event.findByIdAndUpdate(id, changes, {
     new: true,
@@ -125,6 +140,7 @@ module.exports = {
   createEvent,
   listUpcomingEvents,
   searchEvents,
+  addSeats,
   updateEvent,
   deleteEvent,
 };
